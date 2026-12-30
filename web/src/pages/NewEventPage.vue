@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { usePageHeading } from "../pageHeading";
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { useEventsStore } from "../stores/events";
+import type { EventInput } from "../types";
+import EventForm from "../components/EventForm.vue";
+
+const store = useEventsStore();
+const router = useRouter();
+const pending = ref(false);
+const error = ref<string | null>(null);
+
+async function onSubmit(input: EventInput) {
+  pending.value = true;
+  error.value = null;
+  try {
+    const created = await store.create(input);
+    router.push({ name: "event-detail", params: { id: created.id } });
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "Could not create the event.";
+  } finally {
+    pending.value = false;
+  }
+}
+
+const heading = usePageHeading(() => "New event");
+</script>
+
+<template>
+  <h1 ref="heading" tabindex="-1">New event</h1>
+  <p v-if="error" class="error" role="alert">{{ error }}</p>
+  <EventForm :pending="pending" @submit="onSubmit" />
+</template>
+
+<style scoped>
+.error { color: #b3261e; font-weight: 600; }
+</style>
